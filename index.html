@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planr — Your Checklist Studio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Instrument+Serif:ital@0;1&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --font-body: 'DM Sans', sans-serif;
+    --font-display: 'Instrument Serif', serif;
+  }
+
+  /* Dark theme (default) */
+  [data-theme="dark"] {
+    --bg: #0C0C0E;
+    --surface: #141416;
+    --surface-hover: #1A1A1E;
+    --surface-active: #202024;
+    --border: rgba(255,255,255,0.06);
+    --border-hover: rgba(255,255,255,0.12);
+    --text-primary: #F0EFED;
+    --text-secondary: rgba(240,239,237,0.5);
+    --text-tertiary: rgba(240,239,237,0.25);
+    --accent: #C8FF73;
+    --accent-dim: rgba(200,255,115,0.1);
+    --accent-mid: rgba(200,255,115,0.25);
+    --danger: #FF6B6B;
+    --danger-dim: rgba(255,107,107,0.1);
+    --noise-opacity: 0.03;
+    --checkbox-check-color: #0C0C0E;
+    --card-shadow: none;
+  }
+
+  /* Light theme */
+  [data-theme="light"] {
+    --bg: #F5F3EF;
+    --surface: #FFFFFF;
+    --surface-hover: #F0EDE8;
+    --surface-active: #E8E4DD;
+    --border: rgba(0,0,0,0.07);
+    --border-hover: rgba(0,0,0,0.13);
+    --text-primary: #1A1918;
+    --text-secondary: rgba(26,25,24,0.55);
+    --text-tertiary: rgba(26,25,24,0.3);
+    --accent: #2D7A3A;
+    --accent-dim: rgba(45,122,58,0.08);
+    --accent-mid: rgba(45,122,58,0.2);
+    --danger: #D94343;
+    --danger-dim: rgba(217,67,67,0.08);
+    --noise-opacity: 0.015;
+    --checkbox-check-color: #FFFFFF;
+    --card-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03);
+  }
+
+  html { font-size: 16px; }
+
+  body, body * {
+    transition-property: background-color, color, border-color, box-shadow, fill, stroke;
+    transition-duration: 0.3s;
+    transition-timing-function: ease;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* --- Noise overlay --- */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: var(--noise-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px;
+  }
+
+  /* --- Scrollbar --- */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 3px; }
+
+  /* --- Layout --- */
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 60px 24px 120px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* --- Header --- */
+  .header {
+    margin-bottom: 56px;
+    position: relative;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-size: 3rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .logo span {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .header-sub {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    font-weight: 300;
+    letter-spacing: 0.01em;
+  }
+
+  .header-line {
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent-mid), transparent);
+    margin-top: 20px;
+  }
+
+  /* --- Stats bar --- */
+  .stats-bar {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 40px;
+    padding: 0 4px;
+  }
+
+  .stat {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--text-primary);
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+
+  /* --- Add group button --- */
+  .add-group-btn {
+    width: 100%;
+    padding: 16px;
+    border: 1px dashed var(--border-hover);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .add-group-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .add-group-btn svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.25s ease;
+  }
+
+  .add-group-btn:hover svg {
+    transform: rotate(90deg);
+  }
+
+  /* --- Empty state --- */
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    animation: fadeUp 0.6s ease;
+  }
+
+  .empty-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 24px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .empty-icon svg {
+    width: 28px;
+    height: 28px;
+    color: var(--text-tertiary);
+  }
+
+  .empty-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+    color: var(--text-primary);
+  }
+
+  .empty-desc {
+    font-size: 0.875rem;
+    color: var(--text-tertiary);
+    max-width: 320px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* --- Group card --- */
+  .group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 16px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    box-shadow: var(--card-shadow);
+  }
+
+  .group:hover {
+    border-color: var(--border-hover);
+  }
+
+  .group-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px 0;
+  }
+
+  .group-collapse-btn {
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s ease;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .group-collapse-btn:hover {
+    color: var(--text-secondary);
+    background: var(--surface-hover);
+  }
+
+  .group-collapse-btn svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.25s ease;
+  }
+
+  .group.collapsed .group-collapse-btn svg {
+    transform: rotate(-90deg);
+  }
+
+  .group-name {
+    flex: 1;
+    background: none;
+    border: none;
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    outline: none;
+    padding: 4px 0;
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s ease;
+  }
+
+  .group-name:focus {
+    border-bottom-color: var(--accent);
+  }
+
+  .group-name::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .group-counter {
+    font-size: 0.6875rem;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .group-actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    transition: all 0.2s ease;
+    opacity: 0;
+  }
+
+  .group:hover .icon-btn,
+  .icon-btn:focus-visible {
+    opacity: 1;
+  }
+
+  .icon-btn:hover {
+    background: var(--surface-hover);
+    color: var(--text-secondary);
+  }
+
+  .icon-btn.danger:hover {
+    background: var(--danger-dim);
+    color: var(--danger);
+  }
+
+  .icon-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* --- Progress bar --- */
+  .group-progress-wrap {
+    padding: 10px 20px 0;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 8px rgba(200,255,115,0.3);
+  }
+
+  /* --- Items list --- */
+  .group-items {
+    padding: 12px 8px 8px;
+    transition: max-height 0.3s ease, opacity 0.25s ease;
+    overflow: hidden;
+  }
+
+  .group.collapsed .group-items {
+    max-height: 0 !important;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+  }
+
+  .group.collapsed .group-progress-wrap {
+    padding-bottom: 14px;
+  }
+
+  /* --- Checklist item --- */
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    transition: background 0.15s ease;
+    animation: fadeUp 0.3s ease;
+    position: relative;
+  }
+
+  .item:hover {
+    background: var(--surface-hover);
+  }
+
+  /* Custom checkbox */
+  .checkbox-wrap {
+    position: relative;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .checkbox-wrap input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .checkmark {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--border-hover);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: transparent;
+  }
+
+  .checkbox-wrap input:checked + .checkmark {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .checkmark svg {
+    width: 10px;
+    height: 10px;
+    color: var(--checkbox-check-color);
+    opacity: 0;
+    transform: scale(0.5);
+    transition: all 0.2s ease;
+  }
+
+  .checkbox-wrap input:checked + .checkmark svg {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .checkmark:hover {
+    border-color: var(--accent);
+  }
+
+  .item-text {
+    flex: 1;
+    background: none;
+    border: none;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    outline: none;
+    padding: 2px 0;
+    line-height: 1.5;
+    transition: color 0.25s ease, opacity 0.25s ease;
+    resize: none;
+    overflow: hidden;
+    min-height: 24px;
+  }
+
+  .item-text::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .item.checked .item-text {
+    color: var(--text-tertiary);
+    text-decoration: line-through;
+    text-decoration-color: var(--text-tertiary);
+  }
+
+  .item-delete {
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .item:hover .item-delete {
+    opacity: 1;
+  }
+
+  .item-delete:hover {
+    color: var(--danger);
+    background: var(--danger-dim);
+  }
+
+  .item-delete svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* --- Add item button --- */
+  .add-item-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s ease;
+    width: 100%;
+  }
+
+  .add-item-btn:hover {
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .add-item-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* --- Keyboard hint --- */
+  .kbd-hint {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 16px;
+    padding: 10px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 0.6875rem;
+    color: var(--text-tertiary);
+    letter-spacing: 0.02em;
+    z-index: 100;
+  }
+
+  .kbd-hint kbd {
+    display: inline-flex;
+    padding: 2px 6px;
+    background: var(--surface-active);
+    border-radius: 4px;
+    font-family: var(--font-body);
+    font-size: 0.625rem;
+    margin-right: 4px;
+    color: var(--text-secondary);
+  }
+
+  /* --- Spring theme --- */
+  [data-theme="spring"] {
+    --bg: #FDF8F0;
+    --surface: #FFFFFF;
+    --surface-hover: #FFF5EC;
+    --surface-active: #FDEEE0;
+    --border: rgba(180,120,80,0.1);
+    --border-hover: rgba(180,120,80,0.18);
+    --text-primary: #2C1810;
+    --text-secondary: rgba(44,24,16,0.55);
+    --text-tertiary: rgba(44,24,16,0.3);
+    --accent: #E8729A;
+    --accent-dim: rgba(232,114,154,0.1);
+    --accent-mid: rgba(232,114,154,0.25);
+    --danger: #D94343;
+    --danger-dim: rgba(217,67,67,0.08);
+    --noise-opacity: 0.012;
+    --checkbox-check-color: #FFFFFF;
+    --card-shadow: 0 1px 4px rgba(180,120,80,0.06), 0 6px 16px rgba(180,120,80,0.04);
+  }
+
+  /* --- Spring splash overlay --- */
+  .spring-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    background: linear-gradient(135deg, #FDF8F0 0%, #FFF0F5 40%, #F0FFF4 100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  .spring-splash.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .spring-splash.slide-out {
+    animation: splashSlideOut 0.8s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  }
+
+  .splash-emoji {
+    font-size: 4rem;
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+    animation: splashEmojiIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards;
+  }
+
+  .splash-title {
+    font-family: var(--font-display);
+    font-size: 3.5rem;
+    color: #2C1810;
+    margin-top: 16px;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: splashTextIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+  }
+
+  .splash-title span {
+    color: #E8729A;
+    font-style: italic;
+  }
+
+  .splash-sub {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: rgba(44,24,16,0.45);
+    margin-top: 8px;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: splashTextIn 0.5s ease 0.75s forwards;
+  }
+
+  @keyframes splashEmojiIn {
+    to { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  @keyframes splashTextIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes splashSlideOut {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-100%); }
+  }
+
+  /* --- Falling petals canvas --- */
+  #petalCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  #petalCanvas.active {
+    opacity: 1;
+  }
+
+  /* --- Spring tree branch --- */
+  .spring-tree {
+    position: fixed;
+    top: -20px;
+    left: -30px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-100%) rotate(5deg);
+    transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.08));
+  }
+
+  .spring-tree.active {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+
+  /* --- Theme Dropdown --- */
+  .theme-dropdown-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .theme-dropdown-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 5px 12px 5px 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #8A8A8E;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .theme-dropdown-btn:hover {
+    border-color: var(--border-hover);
+    background: var(--surface-hover);
+  }
+
+  .theme-dropdown-btn .theme-icon {
+    font-size: 14px;
+    line-height: 1;
+    width: 18px;
+    text-align: center;
+  }
+
+  .theme-dropdown-btn .chevron-icon {
+    width: 10px;
+    height: 10px;
+    color: #8A8A8E;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .theme-dropdown-wrap.open .theme-dropdown-btn .chevron-icon {
+    transform: rotate(180deg);
+  }
+
+  .theme-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: var(--surface);
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius-md);
+    padding: 4px;
+    min-width: 150px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25), 0 0 0 1px var(--border);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+    pointer-events: none;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 200;
+  }
+
+  .theme-dropdown-wrap.open .theme-dropdown-menu {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: all;
+  }
+
+  .theme-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    width: 100%;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    color: #8A8A8E;
+    transition: all 0.15s ease;
+  }
+
+  .theme-option:hover {
+    background: var(--surface-hover);
+    color: #BBBBC0;
+  }
+
+  .theme-option.active {
+    color: #BBBBC0;
+  }
+
+  .theme-option .opt-icon {
+    font-size: 16px;
+    width: 20px;
+    text-align: center;
+    line-height: 1;
+  }
+
+  .theme-option .opt-label {
+    flex: 1;
+    text-align: left;
+  }
+
+  .theme-option .opt-check {
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    color: #BBBBC0;
+  }
+
+  .theme-option.active .opt-check {
+    opacity: 1;
+  }
+
+  /* --- Animations --- */
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .removing {
+    animation: fadeOut 0.25s ease forwards;
+  }
+
+  @keyframes fadeOut {
+    to {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+
+  /* --- Auth Screen --- */
+  .auth-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  .auth-screen.hidden {
+    opacity: 0;
+    transform: scale(1.02);
+    pointer-events: none;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 40px 32px;
+    margin: 0 16px;
+  }
+
+  .auth-logo {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  .auth-logo span {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .auth-tagline {
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--text-tertiary);
+    margin-bottom: 36px;
+    font-weight: 300;
+    letter-spacing: 0.02em;
+  }
+
+  .auth-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 28px;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 3px;
+    border: 1px solid var(--border);
+  }
+
+  .auth-tab {
+    flex: 1;
+    padding: 9px 0;
+    border: none;
+    background: none;
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.25s ease;
+  }
+
+  .auth-tab.active {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .auth-field {
+    position: relative;
+  }
+
+  .auth-field label {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  .auth-field input {
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+
+  .auth-field input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .auth-field input:focus {
+    border-color: var(--accent);
+  }
+
+  .auth-submit {
+    margin-top: 6px;
+    padding: 12px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bg);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: -0.01em;
+  }
+
+  .auth-submit:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
+
+  .auth-submit:active {
+    transform: translateY(0);
+  }
+
+  .auth-error {
+    font-size: 0.75rem;
+    color: var(--danger);
+    text-align: center;
+    min-height: 18px;
+    margin-top: 4px;
+  }
+
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 4px;
+  }
+
+  .auth-divider::before,
+  .auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .auth-divider span {
+    font-size: 0.6875rem;
+    color: var(--text-tertiary);
+    letter-spacing: 0.04em;
+  }
+
+  .auth-footer {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    margin-top: 8px;
+  }
+
+  .auth-greeting {
+    display: none;
+    text-align: center;
+    animation: fadeUp 0.5s ease;
+  }
+
+  .auth-greeting.show {
+    display: block;
+  }
+
+  .auth-greeting-emoji {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+  }
+
+  .auth-greeting-text {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .auth-greeting-sub {
+    font-size: 0.8125rem;
+    color: var(--text-tertiary);
+    font-weight: 300;
+  }
+
+  /* Auth steps */
+  .auth-step {
+    animation: fadeUp 0.3s ease;
+  }
+
+  .auth-step.hidden {
+    display: none;
+  }
+
+  /* Auth method buttons */
+  .auth-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .auth-google-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border-hover);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .auth-google-btn:hover {
+    border-color: var(--text-tertiary);
+    background: var(--surface-hover);
+    transform: translateY(-1px);
+  }
+
+  .auth-email-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .auth-email-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+    transform: translateY(-1px);
+  }
+
+  .auth-email-btn svg {
+    color: var(--text-tertiary);
+  }
+
+  .auth-email-btn:hover svg {
+    color: var(--accent);
+  }
+
+  .auth-back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    cursor: pointer;
+    padding: 4px 0;
+    margin-bottom: 20px;
+    transition: color 0.2s ease;
+  }
+
+  .auth-back-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .auth-back-btn svg {
+    transition: transform 0.2s ease;
+  }
+
+  .auth-back-btn:hover svg {
+    transform: translateX(-3px);
+  }
+
+  /* --- Logout button --- */
+  .logout-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.6875rem;
+    color: #8A8A8E;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .logout-btn:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-dim);
+  }
+
+  /* --- Mobile --- */
+  @media (max-width: 600px) {
+    .app { padding: 40px 16px 100px; }
+    .logo { font-size: 2.25rem; }
+    .stats-bar { gap: 20px; }
+    .stat-value { font-size: 1.25rem; }
+    .icon-btn { opacity: 1; }
+    .item-delete { opacity: 0.5; }
+    .kbd-hint { display: none; }
+    .group-header { padding: 14px 16px 0; }
+    .group-progress-wrap { padding: 10px 16px 0; }
+    .group-items { padding: 10px 4px 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <!-- Step 1: Choose method -->
+    <div class="auth-step" id="authStep1">
+      <div class="auth-logo">Plan<span>r</span></div>
+      <p class="auth-tagline">organize your world, one check at a time</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin">Log in</button>
+        <button class="auth-tab" id="tabSignup">Sign up</button>
+      </div>
+
+      <div class="auth-methods">
+        <button class="auth-google-btn" id="googleBtn">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.997 8.997 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="auth-divider"><span>or</span></div>
+
+        <button class="auth-email-btn" id="emailBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 4L12 13 2 4"/></svg>
+          <span>Continue with Email</span>
+        </button>
+      </div>
+
+      <p class="auth-footer">Your data stays in your browser.</p>
+    </div>
+
+    <!-- Step 2: Email form -->
+    <div class="auth-step hidden" id="authStep2">
+      <button class="auth-back-btn" id="authBackBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Back
+      </button>
+
+      <div class="auth-logo" style="font-size:2rem;margin-bottom:2px;">Plan<span>r</span></div>
+      <p class="auth-tagline" id="authStep2Title">Log in with email</p>
+
+      <form class="auth-form" id="authForm" autocomplete="off">
+        <div class="auth-field" id="fieldName" style="display:none;">
+          <label>Name</label>
+          <input type="text" id="authName" placeholder="Your name" />
+        </div>
+        <div class="auth-field">
+          <label>Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" />
+        </div>
+        <div class="auth-field">
+          <label>Password</label>
+          <input type="password" id="authPassword" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="auth-submit" id="authSubmitBtn">Log in</button>
+        <div class="auth-error" id="authError"></div>
+      </form>
+    </div>
+
+    <!-- Greeting -->
+    <div class="auth-greeting" id="authGreeting">
+      <div class="auth-greeting-emoji">&#x1F44B;</div>
+      <div class="auth-greeting-text" id="greetingText">Welcome back!</div>
+      <div class="auth-greeting-sub">Taking you to your planner...</div>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <header class="header">
+    <div class="header-top">
+      <h1 class="logo">Plan<span>r</span></h1>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <p class="header-sub">checklist studio</p>
+        <div class="theme-dropdown-wrap" id="themeDropdown">
+          <button class="theme-dropdown-btn" id="themeBtn">
+            <span class="theme-icon" id="themeBtnIcon"></span>
+            <span id="themeBtnLabel">Night</span>
+            <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="theme-dropdown-menu" id="themeMenu">
+            <button class="theme-option" data-theme="light">
+              <span class="opt-icon">&#9728;&#65039;</span>
+              <span class="opt-label">Day</span>
+              <svg class="opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button class="theme-option" data-theme="dark">
+              <span class="opt-icon">&#127769;</span>
+              <span class="opt-label">Night</span>
+              <svg class="opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button class="theme-option" data-theme="spring">
+              <span class="opt-icon">&#127800;</span>
+              <span class="opt-label">Spring</span>
+              <svg class="opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="logout-btn" id="logoutBtn">Log out</button>
+      </div>
+    </div>
+    <div class="header-line"></div>
+  </header>
+
+  <div class="stats-bar" id="statsBar">
+    <div class="stat">
+      <span class="stat-value" id="statGroups">0</span>
+      <span class="stat-label">Groups</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" id="statTasks">0</span>
+      <span class="stat-label">Tasks</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" id="statDone">0</span>
+      <span class="stat-label">Done</span>
+    </div>
+  </div>
+
+  <button class="add-group-btn" id="addGroupBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    New Group
+  </button>
+
+  <div id="groupsContainer"></div>
+</div>
+
+<div class="kbd-hint">
+  <span><kbd>Enter</kbd> new item</span>
+  <span><kbd>Backspace</kbd> delete empty</span>
+  <span><kbd>Esc</kbd> blur</span>
+</div>
+
+<div class="spring-splash" id="springSplash">
+  <div class="splash-emoji">&#x1F338;</div>
+  <div class="splash-title">Hello, <span>Spring</span></div>
+  <div class="splash-sub">petals are falling for you</div>
+</div>
+
+<div class="spring-tree" id="springTree">
+  <svg width="280" height="260" viewBox="0 0 280 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Main branch -->
+    <path d="M-10 -5 C30 10, 60 25, 100 40 C130 52, 160 55, 200 50 C230 46, 255 38, 270 30" stroke="#6B4A32" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <!-- Sub branch 1 -->
+    <path d="M70 30 C85 55, 95 80, 90 110" stroke="#7D5A3C" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <!-- Sub branch 2 -->
+    <path d="M140 48 C160 75, 155 95, 150 125" stroke="#7D5A3C" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <!-- Sub branch 3 -->
+    <path d="M200 48 C215 70, 220 90, 210 115" stroke="#7D5A3C" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <!-- Tiny twig -->
+    <path d="M45 20 C55 40, 50 55, 45 70" stroke="#8B6848" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <!-- Twig from sub2 -->
+    <path d="M150 90 C170 100, 178 115, 175 130" stroke="#8B6848" stroke-width="2" stroke-linecap="round" fill="none"/>
+
+    <!-- Cherry blossoms (clusters of circles) -->
+    <!-- Cluster 1 - end of sub branch 1 -->
+    <circle cx="85" cy="108" r="9" fill="#FFB7C5" opacity="0.85"/>
+    <circle cx="95" cy="100" r="8" fill="#FFDAE5" opacity="0.75"/>
+    <circle cx="78" cy="100" r="7" fill="#FFD0DC" opacity="0.8"/>
+    <circle cx="90" cy="115" r="6" fill="#FFC8D6" opacity="0.7"/>
+    <circle cx="88" cy="106" r="3" fill="#FFE8EF" opacity="0.9"/>
+
+    <!-- Cluster 2 - end of sub branch 2 -->
+    <circle cx="148" cy="122" r="10" fill="#FFB7C5" opacity="0.8"/>
+    <circle cx="158" cy="115" r="8" fill="#FFD0DC" opacity="0.75"/>
+    <circle cx="140" cy="118" r="7" fill="#FFDAE5" opacity="0.7"/>
+    <circle cx="152" cy="130" r="7" fill="#FFC8D6" opacity="0.65"/>
+    <circle cx="150" cy="120" r="3.5" fill="#FFE8EF" opacity="0.9"/>
+
+    <!-- Cluster 3 - end of sub branch 3 -->
+    <circle cx="208" cy="112" r="9" fill="#FFDAE5" opacity="0.8"/>
+    <circle cx="218" cy="105" r="7" fill="#FFB7C5" opacity="0.75"/>
+    <circle cx="200" cy="108" r="7" fill="#FFD0DC" opacity="0.7"/>
+    <circle cx="212" cy="118" r="6" fill="#FFC8D6" opacity="0.65"/>
+    <circle cx="210" cy="110" r="3" fill="#FFE8EF" opacity="0.9"/>
+
+    <!-- Cluster 4 - along main branch -->
+    <circle cx="45" cy="65" r="7" fill="#FFB7C5" opacity="0.7"/>
+    <circle cx="52" cy="60" r="6" fill="#FFDAE5" opacity="0.65"/>
+    <circle cx="40" cy="72" r="5" fill="#FFD0DC" opacity="0.6"/>
+
+    <!-- Cluster 5 - twig end -->
+    <circle cx="173" cy="128" r="7" fill="#FFB7C5" opacity="0.7"/>
+    <circle cx="180" cy="122" r="6" fill="#FFDAE5" opacity="0.65"/>
+    <circle cx="168" cy="132" r="5" fill="#FFD0DC" opacity="0.6"/>
+
+    <!-- Small buds along branches -->
+    <circle cx="110" cy="44" r="4" fill="#FFD0DC" opacity="0.6"/>
+    <circle cx="170" cy="52" r="4.5" fill="#FFB7C5" opacity="0.55"/>
+    <circle cx="240" cy="38" r="4" fill="#FFDAE5" opacity="0.5"/>
+    <circle cx="60" cy="26" r="3.5" fill="#FFD0DC" opacity="0.55"/>
+
+    <!-- Leaves -->
+    <ellipse cx="75" cy="85" rx="6" ry="3" fill="#90BE6D" opacity="0.6" transform="rotate(-30 75 85)"/>
+    <ellipse cx="130" cy="70" rx="5" ry="2.5" fill="#A8D08D" opacity="0.55" transform="rotate(20 130 70)"/>
+    <ellipse cx="195" cy="75" rx="5.5" ry="2.5" fill="#90BE6D" opacity="0.5" transform="rotate(-15 195 75)"/>
+    <ellipse cx="55" cy="48" rx="4.5" ry="2" fill="#A8D08D" opacity="0.5" transform="rotate(25 55 48)"/>
+    <ellipse cx="160" cy="105" rx="5" ry="2.5" fill="#90BE6D" opacity="0.5" transform="rotate(-20 160 105)"/>
+  </svg>
+</div>
+
+<canvas id="petalCanvas"></canvas>
+
+<script>
+// --- Auth ---
+const AUTH_KEY = 'planr_users';
+const SESSION_KEY = 'planr_session';
+const authScreen = document.getElementById('authScreen');
+const authStep1 = document.getElementById('authStep1');
+const authStep2 = document.getElementById('authStep2');
+const authStep2Title = document.getElementById('authStep2Title');
+const authForm = document.getElementById('authForm');
+const authGreeting = document.getElementById('authGreeting');
+const greetingText = document.getElementById('greetingText');
+const authEmail = document.getElementById('authEmail');
+const authPassword = document.getElementById('authPassword');
+const authName = document.getElementById('authName');
+const fieldName = document.getElementById('fieldName');
+const authError = document.getElementById('authError');
+const authSubmitBtn = document.getElementById('authSubmitBtn');
+const tabLogin = document.getElementById('tabLogin');
+const tabSignup = document.getElementById('tabSignup');
+const googleBtn = document.getElementById('googleBtn');
+const emailBtn = document.getElementById('emailBtn');
+const authBackBtn = document.getElementById('authBackBtn');
+
+let authMode = 'login';
+
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || {}; } catch { return {}; }
+}
+
+function saveUsers(users) {
+  localStorage.setItem(AUTH_KEY, JSON.stringify(users));
+}
+
+function getSession() {
+  return localStorage.getItem(SESSION_KEY);
+}
+
+function setSession(email) {
+  localStorage.setItem(SESSION_KEY, email);
+}
+
+function clearSession() {
+  localStorage.removeItem(SESSION_KEY);
+}
+
+// Check if already logged in
+const existingSession = getSession();
+if (existingSession) {
+  authScreen.classList.add('hidden');
+}
+
+// Tab switching
+tabLogin.addEventListener('click', () => {
+  authMode = 'login';
+  tabLogin.classList.add('active');
+  tabSignup.classList.remove('active');
+});
+
+tabSignup.addEventListener('click', () => {
+  authMode = 'signup';
+  tabSignup.classList.add('active');
+  tabLogin.classList.remove('active');
+});
+
+// Google button (simulated - creates account with Google name)
+googleBtn.addEventListener('click', () => {
+  const gName = authMode === 'signup' ? 'User' : null;
+  const users = getUsers();
+  const gEmail = 'google_user@planr.local';
+
+  if (authMode === 'signup') {
+    if (!users[gEmail]) {
+      users[gEmail] = { name: 'Planner', password: '__google__', isGoogle: true };
+      saveUsers(users);
+    }
+    setSession(gEmail);
+    showGreeting('Welcome to Planr!');
+  } else {
+    const user = users[gEmail];
+    if (!user || !user.isGoogle) {
+      // Auto-create on login too for simplicity
+      users[gEmail] = { name: 'Planner', password: '__google__', isGoogle: true };
+      saveUsers(users);
+    }
+    setSession(gEmail);
+    showGreeting('Welcome back!');
+  }
+});
+
+// Email button - go to step 2
+emailBtn.addEventListener('click', () => {
+  authStep1.classList.add('hidden');
+  authStep2.classList.remove('hidden');
+  if (authMode === 'signup') {
+    fieldName.style.display = 'block';
+    authSubmitBtn.textContent = 'Create account';
+    authStep2Title.textContent = 'Sign up with email';
+  } else {
+    fieldName.style.display = 'none';
+    authSubmitBtn.textContent = 'Log in';
+    authStep2Title.textContent = 'Log in with email';
+  }
+  authError.textContent = '';
+  authEmail.value = '';
+  authPassword.value = '';
+  authName.value = '';
+});
+
+// Back button
+authBackBtn.addEventListener('click', () => {
+  authStep2.classList.add('hidden');
+  authStep1.classList.remove('hidden');
+});
+
+// Email form submit
+authForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const email = authEmail.value.trim();
+  const pass = authPassword.value;
+  const name = authName.value.trim();
+  authError.textContent = '';
+
+  if (!email || !pass) {
+    authError.textContent = 'Please fill in all fields.';
+    return;
+  }
+
+  const users = getUsers();
+
+  if (authMode === 'signup') {
+    if (!name) {
+      authError.textContent = 'Please enter your name.';
+      return;
+    }
+    if (pass.length < 4) {
+      authError.textContent = 'Password must be at least 4 characters.';
+      return;
+    }
+    if (users[email]) {
+      authError.textContent = 'Account already exists. Log in instead.';
+      return;
+    }
+    users[email] = { name, password: pass };
+    saveUsers(users);
+    setSession(email);
+    showGreeting('Welcome, ' + name + '!');
+  } else {
+    const user = users[email];
+    if (!user || user.password !== pass) {
+      authError.textContent = 'Invalid email or password.';
+      return;
+    }
+    setSession(email);
+    showGreeting('Welcome back, ' + user.name + '!');
+  }
+});
+
+function showGreeting(msg) {
+  authStep1.classList.add('hidden');
+  authStep2.classList.add('hidden');
+  greetingText.textContent = msg;
+  authGreeting.classList.add('show');
+  setTimeout(() => {
+    authScreen.classList.add('hidden');
+  }, 1500);
+}
+
+// --- Logout ---
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  clearSession();
+  // Reset auth screen to step 1
+  authStep1.classList.remove('hidden');
+  authStep2.classList.add('hidden');
+  authGreeting.classList.remove('show');
+  authScreen.classList.remove('hidden');
+  authEmail.value = '';
+  authPassword.value = '';
+  authName.value = '';
+  authError.textContent = '';
+  authMode = 'login';
+  tabLogin.classList.add('active');
+  tabSignup.classList.remove('active');
+  // Stop spring if active
+  if (root && root.getAttribute('data-theme') === 'spring') {
+    stopPetals();
+  }
+});
+
+const STORAGE_KEY = 'planr_data';
+const container = document.getElementById('groupsContainer');
+const addGroupBtn = document.getElementById('addGroupBtn');
+
+// --- SVG Icons ---
+const icons = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>'
+};
+
+// --- Data ---
+let data = loadData();
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : { groups: [] };
+  } catch { return { groups: [] }; }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  updateStats();
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+// --- Stats ---
+function updateStats() {
+  const totalGroups = data.groups.length;
+  let totalTasks = 0, totalDone = 0;
+  data.groups.forEach(g => {
+    totalTasks += g.items.length;
+    totalDone += g.items.filter(i => i.done).length;
+  });
+  document.getElementById('statGroups').textContent = totalGroups;
+  document.getElementById('statTasks').textContent = totalTasks;
+  document.getElementById('statDone').textContent = totalDone;
+}
+
+// --- Render ---
+function render() {
+  container.innerHTML = '';
+  if (data.groups.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">${icons.folder}</div>
+        <div class="empty-title">No groups yet</div>
+        <div class="empty-desc">Create your first group to start organizing your tasks. Break big goals into small, checkable steps.</div>
+      </div>`;
+  } else {
+    data.groups.forEach(group => renderGroup(group));
+  }
+  updateStats();
+}
+
+function renderGroup(group) {
+  const el = document.createElement('div');
+  el.className = 'group' + (group.collapsed ? ' collapsed' : '');
+  el.dataset.id = group.id;
+
+  const total = group.items.length;
+  const done = group.items.filter(i => i.done).length;
+  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+  const counterText = total === 0 ? 'empty' : `${done}/${total}`;
+
+  el.innerHTML = `
+    <div class="group-header">
+      <button class="group-collapse-btn" title="Collapse">${icons.chevron}</button>
+      <input class="group-name" value="${escHtml(group.name)}" placeholder="Group name..." spellcheck="false" />
+      <span class="group-counter">${counterText}</span>
+      <div class="group-actions">
+        <button class="icon-btn danger delete-group-btn" title="Delete group">${icons.trash}</button>
+      </div>
+    </div>
+    <div class="group-progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${pct}%"></div>
+      </div>
+    </div>
+    <div class="group-items">
+      ${group.items.map(item => renderItemHtml(item)).join('')}
+      <button class="add-item-btn">${icons.plus} Add task</button>
+    </div>`;
+
+  // Events
+  const nameInput = el.querySelector('.group-name');
+  nameInput.addEventListener('input', () => {
+    group.name = nameInput.value;
+    save();
+  });
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Escape') nameInput.blur();
+  });
+
+  el.querySelector('.group-collapse-btn').addEventListener('click', () => {
+    group.collapsed = !group.collapsed;
+    el.classList.toggle('collapsed');
+    save();
+  });
+
+  el.querySelector('.delete-group-btn').addEventListener('click', () => {
+    el.classList.add('removing');
+    setTimeout(() => {
+      data.groups = data.groups.filter(g => g.id !== group.id);
+      save();
+      render();
+    }, 250);
+  });
+
+  el.querySelector('.add-item-btn').addEventListener('click', () => {
+    addItem(group, el);
+  });
+
+  // Bind item events
+  el.querySelectorAll('.item').forEach((itemEl, idx) => {
+    bindItemEvents(itemEl, group, group.items[idx], el);
+  });
+
+  container.appendChild(el);
+}
+
+function renderItemHtml(item) {
+  return `
+    <div class="item${item.done ? ' checked' : ''}" data-id="${item.id}">
+      <label class="checkbox-wrap">
+        <input type="checkbox" ${item.done ? 'checked' : ''} />
+        <span class="checkmark">${icons.check}</span>
+      </label>
+      <textarea class="item-text" rows="1" placeholder="Type something..." spellcheck="false">${escHtml(item.text)}</textarea>
+      <button class="item-delete" title="Delete">${icons.x}</button>
+    </div>`;
+}
+
+function bindItemEvents(itemEl, group, item, groupEl) {
+  const checkbox = itemEl.querySelector('input[type="checkbox"]');
+  const textarea = itemEl.querySelector('.item-text');
+  const deleteBtn = itemEl.querySelector('.item-delete');
+
+  autoResize(textarea);
+
+  checkbox.addEventListener('change', () => {
+    item.done = checkbox.checked;
+    itemEl.classList.toggle('checked', item.done);
+    save();
+    updateGroupProgress(groupEl, group);
+  });
+
+  textarea.addEventListener('input', () => {
+    item.text = textarea.value;
+    autoResize(textarea);
+    save();
+  });
+
+  textarea.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      addItem(group, groupEl, item.id);
+    }
+    if (e.key === 'Backspace' && textarea.value === '') {
+      e.preventDefault();
+      const idx = group.items.indexOf(item);
+      group.items.splice(idx, 1);
+      save();
+      itemEl.classList.add('removing');
+      setTimeout(() => {
+        itemEl.remove();
+        updateGroupProgress(groupEl, group);
+        updateGroupCounter(groupEl, group);
+        // Focus previous item
+        const items = groupEl.querySelectorAll('.item-text');
+        if (items.length > 0) {
+          const focusIdx = Math.min(idx, items.length - 1);
+          items[focusIdx].focus();
+        }
+      }, 200);
+    }
+    if (e.key === 'Escape') textarea.blur();
+  });
+
+  deleteBtn.addEventListener('click', () => {
+    group.items = group.items.filter(i => i.id !== item.id);
+    save();
+    itemEl.classList.add('removing');
+    setTimeout(() => {
+      itemEl.remove();
+      updateGroupProgress(groupEl, group);
+      updateGroupCounter(groupEl, group);
+    }, 200);
+  });
+}
+
+function addItem(group, groupEl, afterId) {
+  const item = { id: uid(), text: '', done: false };
+  if (afterId) {
+    const idx = group.items.findIndex(i => i.id === afterId);
+    group.items.splice(idx + 1, 0, item);
+  } else {
+    group.items.push(item);
+  }
+  save();
+
+  const itemsContainer = groupEl.querySelector('.group-items');
+  const addBtn = itemsContainer.querySelector('.add-item-btn');
+  const temp = document.createElement('div');
+  temp.innerHTML = renderItemHtml(item);
+  const newEl = temp.firstElementChild;
+
+  if (afterId) {
+    const afterEl = itemsContainer.querySelector(`[data-id="${afterId}"]`);
+    afterEl.insertAdjacentElement('afterend', newEl);
+  } else {
+    itemsContainer.insertBefore(newEl, addBtn);
+  }
+
+  bindItemEvents(newEl, group, item, groupEl);
+  updateGroupProgress(groupEl, group);
+  updateGroupCounter(groupEl, group);
+  newEl.querySelector('.item-text').focus();
+}
+
+function updateGroupProgress(groupEl, group) {
+  const total = group.items.length;
+  const done = group.items.filter(i => i.done).length;
+  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+  groupEl.querySelector('.progress-fill').style.width = pct + '%';
+  updateStats();
+}
+
+function updateGroupCounter(groupEl, group) {
+  const total = group.items.length;
+  const done = group.items.filter(i => i.done).length;
+  groupEl.querySelector('.group-counter').textContent = total === 0 ? 'empty' : `${done}/${total}`;
+}
+
+// --- Add group ---
+addGroupBtn.addEventListener('click', () => {
+  const group = {
+    id: uid(),
+    name: '',
+    collapsed: false,
+    items: []
+  };
+  data.groups.push(group);
+  save();
+
+  if (data.groups.length === 1) {
+    container.innerHTML = '';
+  }
+
+  renderGroup(group);
+  container.lastElementChild.querySelector('.group-name').focus();
+  updateStats();
+});
+
+// --- Helpers ---
+function escHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function autoResize(textarea) {
+  textarea.style.height = 'auto';
+  textarea.style.height = textarea.scrollHeight + 'px';
+  textarea.addEventListener('input', () => {
+    textarea.style.height = 'auto';
+    textarea.style.height = textarea.scrollHeight + 'px';
+  });
+}
+
+// --- Theme Dropdown ---
+const THEME_KEY = 'planr_theme';
+const root = document.documentElement;
+const themeDropdown = document.getElementById('themeDropdown');
+const themeBtn = document.getElementById('themeBtn');
+const themeBtnIcon = document.getElementById('themeBtnIcon');
+const themeBtnLabel = document.getElementById('themeBtnLabel');
+const themeMenu = document.getElementById('themeMenu');
+const themeOptions = themeMenu.querySelectorAll('.theme-option');
+
+const themeInfo = {
+  light:  { icon: '\u2600\uFE0F', label: 'Day' },
+  dark:   { icon: '\uD83C\uDF19', label: 'Night' },
+  spring: { icon: '\uD83C\uDF38', label: 'Spring' },
+};
+
+function updateThemeUI(theme) {
+  const info = themeInfo[theme] || themeInfo.dark;
+  themeBtnIcon.textContent = info.icon;
+  themeBtnLabel.textContent = info.label;
+  themeOptions.forEach(opt => {
+    opt.classList.toggle('active', opt.dataset.theme === theme);
+  });
+}
+
+function loadTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved) {
+    root.setAttribute('data-theme', saved);
+  } else {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+  }
+  updateThemeUI(root.getAttribute('data-theme'));
+}
+
+function setTheme(theme) {
+  const prev = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', theme);
+  localStorage.setItem(THEME_KEY, theme);
+  updateThemeUI(theme);
+
+  // Handle spring petals
+  if (theme === 'spring' && prev !== 'spring') {
+    showSpringSplash();
+    setTimeout(() => startPetals(), 1600);
+  } else if (theme !== 'spring' && prev === 'spring') {
+    stopPetals();
+  }
+}
+
+// Toggle dropdown open/close
+themeBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  themeDropdown.classList.toggle('open');
+});
+
+// Close dropdown on outside click
+document.addEventListener('click', (e) => {
+  if (!themeDropdown.contains(e.target)) {
+    themeDropdown.classList.remove('open');
+  }
+});
+
+// Theme option click
+themeOptions.forEach(opt => {
+  opt.addEventListener('click', () => {
+    setTheme(opt.dataset.theme);
+    themeDropdown.classList.remove('open');
+  });
+});
+
+loadTheme();
+
+// --- Spring Petals & Splash ---
+const springTree = document.getElementById('springTree');
+const springSplash = document.getElementById('springSplash');
+const petalCanvas = document.getElementById('petalCanvas');
+const ctx = petalCanvas.getContext('2d');
+let petalsActive = false;
+let petals = [];
+let petalRAF = null;
+
+function resizeCanvas() {
+  petalCanvas.width = window.innerWidth;
+  petalCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+const petalColors = [
+  { fill: 'rgba(232,114,154,0.6)', stroke: 'rgba(232,114,154,0.3)' },
+  { fill: 'rgba(255,182,193,0.55)', stroke: 'rgba(255,182,193,0.25)' },
+  { fill: 'rgba(255,218,233,0.5)', stroke: 'rgba(255,200,220,0.2)' },
+  { fill: 'rgba(144,190,109,0.45)', stroke: 'rgba(144,190,109,0.2)' },
+  { fill: 'rgba(180,216,140,0.4)', stroke: 'rgba(180,216,140,0.2)' },
+  { fill: 'rgba(255,200,150,0.4)', stroke: 'rgba(255,180,120,0.2)' },
+];
+
+// Blossom drop points (matching the SVG tree clusters, offset by tree position -30, -20)
+const blossomPoints = [
+  { x: 55, y: 88 },   // cluster 1 - sub branch 1
+  { x: 118, y: 102 },  // cluster 2 - sub branch 2
+  { x: 178, y: 92 },   // cluster 3 - sub branch 3
+  { x: 15, y: 45 },    // cluster 4 - along main
+  { x: 143, y: 108 },  // cluster 5 - twig end
+  { x: 80, y: 24 },    // bud on main
+  { x: 140, y: 32 },   // bud on main
+  { x: 210, y: 18 },   // bud on main
+];
+
+function createPetal() {
+  const color = petalColors[Math.floor(Math.random() * petalColors.length)];
+  const isLeaf = Math.random() < 0.25;
+  // Pick a random blossom point as spawn origin
+  const bp = blossomPoints[Math.floor(Math.random() * blossomPoints.length)];
+  const spawnX = bp.x + (Math.random() - 0.5) * 20;
+  const spawnY = bp.y + (Math.random() - 0.5) * 10;
+  return {
+    x: spawnX,
+    y: spawnY,
+    size: isLeaf ? 8 + Math.random() * 6 : 5 + Math.random() * 5,
+    speedY: 0.3 + Math.random() * 0.6,
+    speedX: 0.2 + Math.random() * 0.8,
+    rotation: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.02,
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: 0.01 + Math.random() * 0.015,
+    wobbleAmp: 0.5 + Math.random() * 1,
+    fill: color.fill,
+    stroke: color.stroke,
+    isLeaf,
+    opacity: 0.4 + Math.random() * 0.5,
+  };
+}
+
+function drawPetal(p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.rotation);
+  ctx.globalAlpha = p.opacity;
+  if (p.isLeaf) {
+    ctx.beginPath();
+    ctx.moveTo(0, -p.size);
+    ctx.bezierCurveTo(p.size * 0.8, -p.size * 0.5, p.size * 0.8, p.size * 0.5, 0, p.size);
+    ctx.bezierCurveTo(-p.size * 0.8, p.size * 0.5, -p.size * 0.8, -p.size * 0.5, 0, -p.size);
+    ctx.fillStyle = p.fill;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -p.size * 0.8);
+    ctx.lineTo(0, p.size * 0.8);
+    ctx.strokeStyle = p.stroke;
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(0, -p.size);
+    ctx.bezierCurveTo(p.size * 0.7, -p.size * 0.3, p.size * 0.5, p.size * 0.6, 0, p.size * 0.8);
+    ctx.bezierCurveTo(-p.size * 0.5, p.size * 0.6, -p.size * 0.7, -p.size * 0.3, 0, -p.size);
+    ctx.fillStyle = p.fill;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// --- Butterflies ---
+let butterflies = [];
+
+const butterflyColors = [
+  { wing: 'rgba(232,114,154,0.7)', body: '#8B4060' },
+  { wing: 'rgba(180,140,255,0.65)', body: '#6B4A8E' },
+  { wing: 'rgba(255,180,100,0.6)', body: '#9B6830' },
+  { wing: 'rgba(100,200,255,0.55)', body: '#3A7090' },
+];
+
+function createButterfly() {
+  const color = butterflyColors[Math.floor(Math.random() * butterflyColors.length)];
+  const fromLeft = Math.random() < 0.5;
+  return {
+    x: fromLeft ? -30 : petalCanvas.width + 30,
+    y: 80 + Math.random() * (petalCanvas.height * 0.6),
+    size: 10 + Math.random() * 6,
+    speedX: fromLeft ? (0.5 + Math.random() * 1) : -(0.5 + Math.random() * 1),
+    speedY: -0.3 + Math.random() * 0.6,
+    wingFlap: Math.random() * Math.PI * 2,
+    flapSpeed: 0.12 + Math.random() * 0.06,
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: 0.015 + Math.random() * 0.01,
+    wobbleAmpY: 1.5 + Math.random() * 2,
+    wingColor: color.wing,
+    bodyColor: color.body,
+    opacity: 0.6 + Math.random() * 0.3,
+    isButterfly: true,
+  };
+}
+
+function drawButterfly(b) {
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  ctx.globalAlpha = b.opacity;
+
+  const flapAngle = Math.sin(b.wingFlap) * 0.7;
+  const wingW = b.size;
+  const wingH = b.size * 1.3;
+  const dir = b.speedX > 0 ? 1 : -1;
+
+  // Left wing (upper)
+  ctx.save();
+  ctx.scale(Math.cos(flapAngle), 1);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-wingW * 0.9, -wingH * 0.8, -wingW * 1.1, -wingH * 0.1, -wingW * 0.2, wingH * 0.15);
+  ctx.fillStyle = b.wingColor;
+  ctx.fill();
+  // Lower wing
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-wingW * 0.7, wingH * 0.2, -wingW * 0.9, wingH * 0.7, -wingW * 0.15, wingH * 0.5);
+  ctx.fill();
+  ctx.restore();
+
+  // Right wing (upper)
+  ctx.save();
+  ctx.scale(Math.cos(flapAngle + Math.PI), 1);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(wingW * 0.9, -wingH * 0.8, wingW * 1.1, -wingH * 0.1, wingW * 0.2, wingH * 0.15);
+  ctx.fillStyle = b.wingColor;
+  ctx.fill();
+  // Lower wing
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(wingW * 0.7, wingH * 0.2, wingW * 0.9, wingH * 0.7, wingW * 0.15, wingH * 0.5);
+  ctx.fill();
+  ctx.restore();
+
+  // Body
+  ctx.beginPath();
+  ctx.ellipse(0, 0, b.size * 0.08, b.size * 0.4, 0, 0, Math.PI * 2);
+  ctx.fillStyle = b.bodyColor;
+  ctx.fill();
+
+  // Antennae
+  ctx.beginPath();
+  ctx.moveTo(-1, -b.size * 0.35);
+  ctx.quadraticCurveTo(-b.size * 0.3, -b.size * 0.8, -b.size * 0.25, -b.size * 0.9);
+  ctx.moveTo(1, -b.size * 0.35);
+  ctx.quadraticCurveTo(b.size * 0.3, -b.size * 0.8, b.size * 0.25, -b.size * 0.9);
+  ctx.strokeStyle = b.bodyColor;
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function animatePetals() {
+  if (!petalsActive) return;
+  ctx.clearRect(0, 0, petalCanvas.width, petalCanvas.height);
+
+  // Spawn petals
+  if (petals.length < 50 && Math.random() < 0.15) petals.push(createPetal());
+
+  // Spawn butterflies occasionally (max 3 at a time)
+  if (butterflies.length < 3 && Math.random() < 0.003) {
+    butterflies.push(createButterfly());
+  }
+
+  // Draw petals
+  for (let i = petals.length - 1; i >= 0; i--) {
+    const p = petals[i];
+    p.wobble += p.wobbleSpeed;
+    p.x += p.speedX + Math.sin(p.wobble) * p.wobbleAmp;
+    p.y += p.speedY;
+    p.rotation += p.rotSpeed;
+    drawPetal(p);
+    if (p.y > petalCanvas.height + 30) petals.splice(i, 1);
+  }
+
+  // Draw butterflies
+  for (let i = butterflies.length - 1; i >= 0; i--) {
+    const b = butterflies[i];
+    b.wingFlap += b.flapSpeed;
+    b.wobble += b.wobbleSpeed;
+    b.x += b.speedX;
+    b.y += b.speedY + Math.sin(b.wobble) * b.wobbleAmpY;
+    drawButterfly(b);
+    // Remove when off screen
+    if (b.x < -60 || b.x > petalCanvas.width + 60 || b.y < -60 || b.y > petalCanvas.height + 60) {
+      butterflies.splice(i, 1);
+    }
+  }
+
+  petalRAF = requestAnimationFrame(animatePetals);
+}
+
+function startPetals() {
+  if (petalsActive) return;
+  petalsActive = true;
+  petals = [];
+  springTree.classList.add('active');
+  // Delay petals slightly so tree slides in first
+  setTimeout(() => {
+    petalCanvas.classList.add('active');
+    animatePetals();
+  }, 600);
+}
+
+function stopPetals() {
+  petalsActive = false;
+  petalCanvas.classList.remove('active');
+  springTree.classList.remove('active');
+  if (petalRAF) cancelAnimationFrame(petalRAF);
+  petals = [];
+  butterflies = [];
+  ctx.clearRect(0, 0, petalCanvas.width, petalCanvas.height);
+}
+
+function showSpringSplash() {
+  springSplash.innerHTML = `
+    <div class="splash-emoji">&#x1F338;</div>
+    <div class="splash-title">Hello, <span>Spring</span></div>
+    <div class="splash-sub">petals are falling for you</div>
+  `;
+  springSplash.classList.remove('slide-out');
+  springSplash.classList.add('active');
+  setTimeout(() => {
+    springSplash.classList.add('slide-out');
+    setTimeout(() => springSplash.classList.remove('active', 'slide-out'), 800);
+  }, 2000);
+}
+
+// On load, if spring was saved, start petals (no splash)
+if (root.getAttribute('data-theme') === 'spring') {
+  startPetals();
+}
+
+// --- Init ---
+render();
+</script>
+</body>
+</html>
